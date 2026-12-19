@@ -1,6 +1,6 @@
 import json
 import anthropic
-from config import ANTHROPIC_KEY
+from config import ANALYSIS_MODEL, ANTHROPIC_KEY
 
 client = anthropic.Anthropic(api_key=ANTHROPIC_KEY)
 
@@ -54,11 +54,12 @@ COMPETITORS:
 """
 
     response = client.messages.create(
-        model="claude-sonnet-4-5",
+        model=ANALYSIS_MODEL,
         max_tokens=1500,
         messages=[{"role": "user", "content": prompt}]
     )
-    raw = response.content[0].text.strip().removeprefix("```json").removesuffix("```").strip()
+    text = "".join(block.text for block in response.content if block.type == "text")
+    raw = text.strip().removeprefix("```json").removesuffix("```").strip()
     if not raw:
         raise ValueError("Claude returned an empty response. Check your API key and model name.")
     try:

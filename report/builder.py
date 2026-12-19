@@ -1,14 +1,24 @@
 import os
+import re
 from datetime import datetime
+from html import escape
+
+
+def safe(value) -> str:
+    return escape(str(value)) if value is not None else "n/a"
+
+
+def report_filename(clinic_name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "_", clinic_name.lower()).strip("_")
+    return f"{slug or 'clinic'}_intel.html"
 
 
 def render_tag_list(items: list[str], color: str) -> str:
-    return "".join(f'<span class="tag {color}">{item}</span>' for item in items)
+    return "".join(f'<span class="tag {color}">{safe(item)}</span>' for item in items)
 
 
 def render_metric_row(label: str, value) -> str:
-    display = value if value is not None else "—"
-    return f'<tr><td class="label">{label}</td><td>{display}</td></tr>'
+    return f'<tr><td class="label">{label}</td><td>{safe(value)}</td></tr>'
 
 
 def build_competitor_cards(competitors: list[dict]) -> str:
@@ -17,12 +27,12 @@ def build_competitor_cards(competitors: list[dict]) -> str:
         m = c["metrics"]
         cards.append(f"""
         <div class="competitor-card">
-            <h4>{m.get('name', 'Unknown')}</h4>
-            <p class="address">{m.get('address', '')}</p>
+            <h4>{safe(m.get('name'))}</h4>
+            <p class="address">{safe(m.get('address'))}</p>
             <div class="mini-stats">
-                <span>⭐ {m.get('google_rating', '—')}</span>
-                <span>📝 {m.get('review_count', '—')} reviews</span>
-                <span>📷 {m.get('photo_count', 0)} photos</span>
+                <span>{safe(m.get('google_rating'))} stars</span>
+                <span>{safe(m.get('review_count'))} reviews</span>
+                <span>{safe(m.get('photo_count'))} photos</span>
             </div>
         </div>
         """)
@@ -35,7 +45,7 @@ def generate_report(target: dict, competitors: list[dict], analysis: dict, outpu
     m = target["metrics"]
     clinic_name = m.get("name", "Unknown Clinic")
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M")
-    filename = clinic_name.lower().replace(" ", "_") + "_intel.html"
+    filename = report_filename(clinic_name)
     filepath = os.path.join(output_dir, filename)
 
     strengths_html = render_tag_list(analysis.get("strengths", []), "green")
@@ -51,7 +61,7 @@ def generate_report(target: dict, competitors: list[dict], analysis: dict, outpu
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{clinic_name} — Competitive Intelligence Report</title>
+    <title>{safe(clinic_name)} | Competitive report</title>
     <style>
         * {{ box-sizing: border-box; margin: 0; padding: 0; }}
         body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f6f9; color: #1a1a2e; }}
@@ -82,21 +92,21 @@ def generate_report(target: dict, competitors: list[dict], analysis: dict, outpu
 </head>
 <body>
     <header>
-        <h1>{clinic_name} — Competitive Intelligence Report</h1>
-        <p>Generated {timestamp} · Powered by Google Places + Yelp + Claude</p>
+        <h1>{safe(clinic_name)} | Competitive report</h1>
+        <p>Generated {timestamp}</p>
     </header>
     <div class="container">
         <div class="grid">
             <div class="card full">
                 <h3>Market Position</h3>
-                <p class="position-text">{analysis.get('overall_position', '—')}</p>
+                <p class="position-text">{safe(analysis.get('overall_position'))}</p>
             </div>
             <div class="card">
                 <h3>Clinic Metrics</h3>
                 <table>
                     {render_metric_row('Google Rating', m.get('google_rating'))}
                     {render_metric_row('Total Reviews', m.get('review_count'))}
-                    {render_metric_row('Photos on Google', m.get('photo_count'))}
+                    {render_metric_row('Photos returned (max 10)', m.get('photo_count'))}
                     {render_metric_row('Price Tier', m.get('price_tier'))}
                     {render_metric_row('Open Now', m.get('open_now'))}
                 </table>
@@ -132,7 +142,7 @@ def generate_report(target: dict, competitors: list[dict], analysis: dict, outpu
             </div>
         </div>
     </div>
-    <footer>dental-intel · github.com/yourusername/dental-intel</footer>
+    <footer>dental-intel</footer>
 </body>
 </html>"""
 

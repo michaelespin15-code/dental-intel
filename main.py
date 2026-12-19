@@ -1,7 +1,6 @@
 import sys
 from scraper.places import find_clinic, find_competitors, get_place_details
 from scraper.google import extract_google_reviews, extract_clinic_metrics
-from scraper.yelp import get_yelp_data
 from analysis.claude import analyze_competitive_landscape
 from report.builder import generate_report
 
@@ -22,10 +21,8 @@ def run(clinic_name: str, location: str):
     target_details = get_place_details(place_id)
     target_metrics = extract_clinic_metrics(target_details)
     google_reviews = extract_google_reviews(target_details)
-    yelp_data = get_yelp_data(clinic_name, location)
-    all_reviews = google_reviews + yelp_data["reviews"]
 
-    target = {"metrics": target_metrics, "reviews": all_reviews}
+    target = {"metrics": target_metrics, "reviews": google_reviews}
 
     print("Finding competitors")
     competitor_places = find_competitors(lat, lng, place_id)
